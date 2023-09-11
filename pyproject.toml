@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sepkit"
+version = "0.0.1"
+description = "多说话人语音分离工具包：PIT + 时频掩蔽 / 时域分离，NumPy 内核，离线优先"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "Xu Beihan" }]
+dependencies = ["numpy>=1.21"]
+
+[tool.setuptools.packages.find]
+include = ["sepkit*"]
