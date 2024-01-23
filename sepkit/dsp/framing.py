@@ -30,3 +30,24 @@ def frame_signal(x: FloatArray, frame_length: int, hop_length: int) -> FloatArra
         return np.empty((0, frame_length), dtype=x.dtype)
     windows = sliding_window_view(x, frame_length)
     return np.ascontiguousarray(windows[::hop_length])
+
+
+def overlap_add(frames: FloatArray, hop_length: int) -> FloatArray:
+    """把 ``(n_frames, frame_length)`` 的帧按 ``hop_length`` 叠加回一维信号。
+
+    这是 :func:`frame_signal` 的（未归一化）逆操作。归一化由调用方
+    （STFT 的合成窗）负责，这里只做纯粹的重叠累加。
+    """
+    if frames.ndim != 2:
+        raise ShapeError(f"expected 2-D frames, got shape {frames.shape}")
+    if hop_length <= 0:
+        raise ShapeError("hop_length must be positive")
+    n_frames, frame_length = frames.shape
+    if n_frames == 0:
+        return np.zeros(0, dtype=frames.dtype)
+    output_length = (n_frames - 1) * hop_length + frame_length
+    out = np.zeros(output_length, dtype=frames.dtype)
+    for i in range(n_frames):
+        start = i * hop_length
+        out[start : start + frame_length] += frames[i]
+    return out
