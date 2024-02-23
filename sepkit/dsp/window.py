@@ -52,9 +52,7 @@ def get_window(name: str, length: int) -> FloatArray:
     try:
         fn = _WINDOW_FNS[name]
     except KeyError as exc:
-        raise ConfigError(
-            f"unknown window '{name}', expected one of {SUPPORTED_WINDOWS}"
-        ) from exc
+        raise ConfigError(f"unknown window '{name}', expected one of {SUPPORTED_WINDOWS}") from exc
     return fn(length)
 
 
