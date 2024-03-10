@@ -40,3 +40,15 @@ def ideal_binary_mask(sources: ComplexArray) -> FloatArray:
     for k in range(n_src):
         mask[k] = (winners == k).astype(mags.dtype)
     return mask
+
+
+def ideal_ratio_mask(sources: ComplexArray) -> FloatArray:
+    """理想比值掩蔽（IRM）。
+
+    每个源的掩蔽为其幅度占所有源幅度之和的比例：
+    ``|S_k| / (sum_j |S_j| + eps)``。掩蔽之和恒为 1（能量守恒的软划分）。
+    """
+    _check_sources(sources)
+    mags = np.abs(sources)
+    denom = mags.sum(axis=0, keepdims=True) + _EPS
+    return mags / denom
