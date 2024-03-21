@@ -52,3 +52,15 @@ def ideal_ratio_mask(sources: ComplexArray) -> FloatArray:
     mags = np.abs(sources)
     denom = mags.sum(axis=0, keepdims=True) + _EPS
     return mags / denom
+
+
+def wiener_mask(sources: ComplexArray) -> FloatArray:
+    """维纳型掩蔽（功率比）。
+
+    ``|S_k|^2 / (sum_j |S_j|^2 + eps)``。相比 IRM 更强调能量占优的源，
+    是最小均方误差意义下的软掩蔽。
+    """
+    _check_sources(sources)
+    power = np.abs(sources) ** 2
+    denom = power.sum(axis=0, keepdims=True) + _EPS
+    return power / denom
