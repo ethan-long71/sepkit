@@ -103,3 +103,17 @@ def complex_ratio_mask(
     denom = mix[None, ...]
     denom_power = np.abs(denom) ** 2 + _EPS
     return sources * np.conj(denom) / denom_power
+
+
+# 实数掩蔽的名称注册表，供配置层 / CLI 按名称选择。
+REAL_MASKS = {
+    "ibm": ideal_binary_mask,
+    "irm": ideal_ratio_mask,
+    "wiener": wiener_mask,
+    "psm": phase_sensitive_mask,
+}
+
+
+def available_masks() -> tuple[str, ...]:
+    """返回可按名称选用的实数掩蔽名称。"""
+    return tuple(REAL_MASKS)
