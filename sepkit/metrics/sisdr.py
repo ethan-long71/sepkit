@@ -52,3 +52,19 @@ def si_sdr_improvement(
     ``SI-SDRi = SI-SDR(estimate, reference) - SI-SDR(mixture, reference)``。
     """
     return si_sdr(estimate, reference) - si_sdr(mixture, reference)
+
+
+def snr(estimate: FloatArray, reference: FloatArray) -> float:
+    """尺度相关的信噪比（分贝）。
+
+    与 SI-SDR 不同，这里不做最优缩放，误差直接取 ``reference - estimate``，
+    因此会惩罚整体幅度不匹配：
+
+        SNR = 10 * log10( ||ref||^2 / ||ref - est||^2 )
+    """
+    est, ref = _as_1d_pair(estimate, reference)
+    est = est - est.mean()
+    ref = ref - ref.mean()
+    noise = ref - est
+    ratio = np.dot(ref, ref) / (np.dot(noise, noise) + _EPS)
+    return float(10.0 * np.log10(ratio + _EPS))
