@@ -47,3 +47,20 @@ def best_permutation_bruteforce(cost: FloatArray) -> tuple[tuple[int, ...], floa
             best_total = total
             best_perm = perm
     return best_perm, best_total
+
+
+def score_all_permutations(cost: FloatArray) -> FloatArray:
+    """返回每个置换的总成本，顺序与 :func:`all_permutations` 一致。
+
+    以 one-hot 置换张量做 ``einsum``，一次性算出全部 ``n!`` 个总成本，
+    适合在需要同时比较所有置换时使用。
+    """
+    cost = np.asarray(cost, dtype=np.float64)
+    if cost.ndim != 2 or cost.shape[0] != cost.shape[1]:
+        raise ShapeError(f"cost must be square, got shape {cost.shape}")
+    n = cost.shape[0]
+    perms = all_permutations(n)
+    onehot = np.zeros((len(perms), n, n), dtype=np.float64)
+    for p, perm in enumerate(perms):
+        onehot[p, np.arange(n), perm] = 1.0
+    return np.einsum("ij,pij->p", cost, onehot)
