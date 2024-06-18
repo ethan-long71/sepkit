@@ -50,3 +50,41 @@ def pairwise_matrix(
         for j in range(n):
             mat[i, j] = metric(est[i], ref[j])
     return mat
+
+
+def resolve_permutation(
+    estimates: FloatArray,
+    references: FloatArray,
+    metric: PairMetric,
+    *,
+    maximize: bool = True,
+) -> PITResult:
+    """求解最优置换并返回匹配后的平均指标。
+
+    源数 ``<= 6`` 时枚举全部置换（精确且开销可忽略），更多时切换到纯 NumPy
+    的匈牙利算法。``maximize=True`` 表示指标越大越好（如 SI-SDR）。
+    """
+    pairwise = pairwise_matrix(estimates, references, metric)
+    # 指派求解器统一处理“最小成本”，因此对越大越好的指标取负。
+    cost = -pairwise if maximize else pairwise
+    n = pairwise.shape[0]
+    if n <= _FACTORIAL_LIMIT:
+        perm, total = best_permutation_bruteforce(cost)
+    else:
+        perm, total = hungarian(cost)
+    mean_cost = total / n if n else 0.0
+    score = -mean_cost if maximize else mean_cost
+    return PITResult(permutation=perm, score=float(score), pairwise=pairwise)
+
+
+def reorder(estimates: FloatArray, permutation: tuple[int, ...]) -> FloatArray:
+    """按 ``permutation`` 重排估计，使其与参考顺序对齐。
+
+    ``permutation[i] = j`` 表示估计 ``i`` 对应参考 ``j``，因此把估计 ``i``
+    放到输出的第 ``j`` 行。
+    """
+    est = np.asarray(estimates)
+    out = np.empty_like(est)
+    for i, j in enumerate(permutation):
+        out[j] = est[i]
+    return out
