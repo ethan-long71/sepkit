@@ -11,9 +11,9 @@ import numpy as np
 
 from ..dsp.stft import stft
 from ..exceptions import ShapeError
-from ..masking.masks import REAL_MASKS, complex_ratio_mask
+from ..masking.masks import REAL_MASKS, complex_ratio_mask, phase_sensitive_mask
 from ..masking.reconstruct import reconstruct_waveforms
-from ..typing import FloatArray
+from ..typing import ComplexArray, FloatArray
 from .base import SeparationResult, Separator
 
 
@@ -52,7 +52,7 @@ class OracleTFMaskSeparator(Separator):
         self.hop_length = hop_length
         self.window = window
 
-    def _reference_specs(self) -> FloatArray:
+    def _reference_specs(self) -> ComplexArray:
         specs = [
             stft(ref, n_fft=self.n_fft, hop_length=self.hop_length, window=self.window)
             for ref in self.references
@@ -62,24 +62,20 @@ class OracleTFMaskSeparator(Separator):
     def separate(self, mixture: FloatArray) -> SeparationResult:
         if mixture.ndim != 1:
             raise ShapeError(f"mixture must be 1-D, got shape {mixture.shape}")
-        mix_spec = stft(
-            mixture, n_fft=self.n_fft, hop_length=self.hop_length, window=self.window
-        )
+        mix_spec = stft(mixture, n_fft=self.n_fft, hop_length=self.hop_length, window=self.window)
         ref_specs = self._reference_specs()
 
+        mask: FloatArray | ComplexArray
         if self.mask == "cirm":
             mask = complex_ratio_mask(ref_specs, mix_spec)
+        elif self.mask == "psm":
+            mask = phase_sensitive_mask(ref_specs, mix_spec)
         else:
             try:
                 mask_fn = REAL_MASKS[self.mask]
             except KeyError as exc:
                 raise ShapeError(f"unknown mask '{self.mask}'") from exc
-            # PSM 需要混合谱作为额外参数。
-            mask = (
-                mask_fn(ref_specs, mix_spec)  # type: ignore[call-arg]
-                if self.mask == "psm"
-                else mask_fn(ref_specs)
-            )
+            mask = mask_fn(ref_specs)
 
         sources = reconstruct_waveforms(
             mix_spec,
