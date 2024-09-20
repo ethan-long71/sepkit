@@ -89,9 +89,7 @@ def phase_sensitive_mask(
     return np.clip(mask, clip[0], clip[1])
 
 
-def complex_ratio_mask(
-    sources: ComplexArray, mixture: ComplexArray | None = None
-) -> ComplexArray:
+def complex_ratio_mask(sources: ComplexArray, mixture: ComplexArray | None = None) -> ComplexArray:
     """复数比值掩蔽（cIRM）。
 
     直接给出复数域的最优掩蔽 ``M_k = S_k / Y``（复数除法），同时刻画幅度
