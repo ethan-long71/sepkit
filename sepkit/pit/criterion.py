@@ -65,14 +65,17 @@ def resolve_permutation(
     的匈牙利算法。``maximize=True`` 表示指标越大越好（如 SI-SDR）。
     """
     pairwise = pairwise_matrix(estimates, references, metric)
+    n = pairwise.shape[0]
+    # 单源无需搜索：唯一置换即恒等，直接返回该指标。
+    if n == 1:
+        return PITResult(permutation=(0,), score=float(pairwise[0, 0]), pairwise=pairwise)
     # 指派求解器统一处理“最小成本”，因此对越大越好的指标取负。
     cost = -pairwise if maximize else pairwise
-    n = pairwise.shape[0]
     if n <= _FACTORIAL_LIMIT:
         perm, total = best_permutation_bruteforce(cost)
     else:
         perm, total = hungarian(cost)
-    mean_cost = total / n if n else 0.0
+    mean_cost = total / n
     score = -mean_cost if maximize else mean_cost
     return PITResult(permutation=perm, score=float(score), pairwise=pairwise)
 
