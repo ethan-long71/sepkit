@@ -1,6 +1,6 @@
 """极简 WAV 读写（仅依赖标准库 ``wave`` 与 NumPy）。
 
-只支持 PCM 16-bit 与 32-bit float，够用于离线示例与测试，不引入额外依赖。
+只支持 16-bit PCM，够用于离线示例与测试，不引入额外依赖。
 多声道以 ``(n_channels, n_samples)`` 表示，单声道返回一维数组。
 """
 
@@ -10,8 +10,8 @@ import wave
 
 import numpy as np
 
-from .exceptions import ConfigError
-from .typing import FloatArray
+from ..exceptions import ConfigError
+from ..typing import FloatArray
 
 
 def write_wav(path: str, data: FloatArray, sample_rate: int = 16000) -> None:
