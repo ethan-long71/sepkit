@@ -15,7 +15,7 @@ import numpy as np
 from ..exceptions import ShapeError
 from ..typing import ComplexArray, FloatArray
 from ..utils import EPS
-from .framing import frame_signal
+from .framing import frame_signal, overlap_add
 from .window import get_window
 
 
@@ -97,9 +97,9 @@ def istft(
     frames = np.fft.irfft(spec, n=n_fft, axis=1)
     windowed = frames * win[None, :]
 
-    signal = _overlap_add(windowed, hop)
+    signal = overlap_add(windowed, hop)
     # 合成窗能量包络：sum_i w[n - i*hop]^2，用于归一化。
-    envelope = _overlap_add(np.broadcast_to(win**2, windowed.shape), hop)
+    envelope = overlap_add(np.broadcast_to(win**2, windowed.shape), hop)
     nonzero = envelope > EPS
     signal[nonzero] /= envelope[nonzero]
 
@@ -108,11 +108,3 @@ def istft(
     if length is not None:
         signal = signal[:length]
     return signal
-
-
-def _overlap_add(frames: FloatArray, hop: int) -> FloatArray:
-    n_frames, frame_length = frames.shape
-    out = np.zeros((n_frames - 1) * hop + frame_length, dtype=np.float64)
-    for i in range(n_frames):
-        out[i * hop : i * hop + frame_length] += frames[i]
-    return out
