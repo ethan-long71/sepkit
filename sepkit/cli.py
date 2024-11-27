@@ -10,12 +10,16 @@
 from __future__ import annotations
 
 import argparse
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 
 from . import __version__
+from .io import read_wav, write_wav
 from .masking.masks import available_masks
+from .metrics.aggregate import evaluate_separation
+from .simulation.mixer import mix_sources
+from .simulation.signals import harmonic, tone
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -48,12 +52,36 @@ def _cmd_info(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_simulate(args: argparse.Namespace) -> int:  # pragma: no cover - wired later
-    raise NotImplementedError
+def _cmd_simulate(args: argparse.Namespace) -> int:
+    a = harmonic(180.0, 6, args.duration, sample_rate=args.sr)
+    b = tone(1200.0, args.duration, sample_rate=args.sr)
+    scene = mix_sources(np.stack([a, b], axis=0), snr_db=args.snr)
+    write_wav(args.out, scene.mixture, sample_rate=args.sr)
+    print(f"wrote mixture -> {args.out} ({scene.mixture.shape[0]} samples @ {args.sr} Hz)")
+    return 0
 
 
-def _cmd_evaluate(args: argparse.Namespace) -> int:  # pragma: no cover - wired later
-    raise NotImplementedError
+def _load_sources(paths: list[str]) -> np.ndarray:
+    waves = [read_wav(p)[0] for p in paths]
+    length = min(w.shape[-1] for w in waves)
+    return np.stack([np.atleast_1d(w)[..., :length] for w in waves], axis=0)
+
+
+def _cmd_evaluate(args: argparse.Namespace) -> int:
+    estimates = _load_sources(args.estimates)
+    references = _load_sources(args.references)
+    mixture = read_wav(args.mixture)[0] if args.mixture else None
+    if mixture is not None:
+        mixture = mixture[: references.shape[-1]]
+    report = evaluate_separation(estimates, references, mixture=mixture)
+    print(f"permutation: {report.permutation}")
+    print(f"SI-SDR (dB): {[round(v, 2) for v in report.si_sdr]}")
+    if report.si_sdri:
+        print(f"SI-SDRi(dB): {[round(v, 2) for v in report.si_sdri]}")
+    print(f"SDR (dB):    {[round(v, 2) for v in report.sdr]}")
+    print(f"SIR (dB):    {[round(v, 2) for v in report.sir]}")
+    print(f"SAR (dB):    {[round(v, 2) for v in report.sar]}")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
