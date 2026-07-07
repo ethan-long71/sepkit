@@ -44,9 +44,7 @@ def si_sdr(estimate: FloatArray, reference: FloatArray) -> float:
     return float(10.0 * np.log10(ratio + _EPS))
 
 
-def si_sdr_improvement(
-    estimate: FloatArray, reference: FloatArray, mixture: FloatArray
-) -> float:
+def si_sdr_improvement(estimate: FloatArray, reference: FloatArray, mixture: FloatArray) -> float:
     """SI-SDRi：分离后相对于直接使用混合信号的 SI-SDR 增益（分贝）。
 
     ``SI-SDRi = SI-SDR(estimate, reference) - SI-SDR(mixture, reference)``。
