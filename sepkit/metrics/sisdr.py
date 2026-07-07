@@ -1,0 +1,44 @@
+"""尺度不变信号失真比（SI-SDR）及相关指标。
+
+定义（Le Roux et al., "SDR - half-baked or well done?", 2019）
+------------------------------------------------------------------
+先对估计与参考去均值，再把估计投影到参考方向上：
+
+    alpha       = <est, ref> / <ref, ref>
+    s_target    = alpha * ref
+    e_noise     = est - s_target
+    SI-SDR      = 10 * log10( ||s_target||^2 / ||e_noise||^2 )
+
+该指标对估计的整体缩放不敏感，是语音分离的主流评价指标。
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from ..exceptions import ShapeError
+from ..typing import FloatArray
+
+_EPS = 1e-8
+
+
+def _as_1d_pair(estimate: FloatArray, reference: FloatArray) -> tuple[FloatArray, FloatArray]:
+    est = np.asarray(estimate, dtype=np.float64)
+    ref = np.asarray(reference, dtype=np.float64)
+    if est.shape != ref.shape:
+        raise ShapeError(f"estimate/reference shape mismatch: {est.shape} vs {ref.shape}")
+    if est.ndim != 1:
+        raise ShapeError(f"expected 1-D signals, got shape {est.shape}")
+    return est, ref
+
+
+def si_sdr(estimate: FloatArray, reference: FloatArray) -> float:
+    """单对信号的 SI-SDR（分贝）。"""
+    est, ref = _as_1d_pair(estimate, reference)
+    est = est - est.mean()
+    ref = ref - ref.mean()
+    alpha = float(np.dot(est, ref) / (np.dot(ref, ref) + _EPS))
+    s_target = alpha * ref
+    e_noise = est - s_target
+    ratio = np.dot(s_target, s_target) / (np.dot(e_noise, e_noise) + _EPS)
+    return float(10.0 * np.log10(ratio + _EPS))
