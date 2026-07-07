@@ -4,13 +4,39 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sepkit"
-version = "0.0.1"
+version = "0.1.0"
 description = "多说话人语音分离工具包：PIT + 时频掩蔽 / 时域分离，NumPy 内核，离线优先"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
 authors = [{ name = "Xu Beihan" }]
+keywords = [
+    "speech-separation",
+    "source-separation",
+    "permutation-invariant-training",
+    "si-sdr",
+    "time-frequency-masking",
+    "audio",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+    "Topic :: Scientific/Engineering",
+]
 dependencies = ["numpy>=1.21"]
+
+[project.urls]
+Homepage = "https://github.com/ethan-long71/sepkit"
+Repository = "https://github.com/ethan-long71/sepkit"
+Issues = "https://github.com/ethan-long71/sepkit/issues"
+Changelog = "https://github.com/ethan-long71/sepkit/blob/main/CHANGELOG.md"
 
 [project.scripts]
 sepkit = "sepkit.cli:main"
