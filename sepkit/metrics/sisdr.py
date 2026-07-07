@@ -37,7 +37,11 @@ def si_sdr(estimate: FloatArray, reference: FloatArray) -> float:
     est, ref = _as_1d_pair(estimate, reference)
     est = est - est.mean()
     ref = ref - ref.mean()
-    alpha = float(np.dot(est, ref) / (np.dot(ref, ref) + _EPS))
+    ref_energy = float(np.dot(ref, ref))
+    # 参考近似为静音时投影无意义，退化为纯误差能量比，避免 0/0。
+    if ref_energy <= _EPS:
+        return float("nan")
+    alpha = float(np.dot(est, ref) / (ref_energy + _EPS))
     s_target = alpha * ref
     e_noise = est - s_target
     ratio = np.dot(s_target, s_target) / (np.dot(e_noise, e_noise) + _EPS)
