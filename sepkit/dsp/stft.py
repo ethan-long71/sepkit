@@ -14,6 +14,7 @@ import numpy as np
 
 from ..exceptions import ShapeError
 from ..typing import ComplexArray, FloatArray
+from ..utils import EPS
 from .framing import frame_signal
 from .window import get_window
 
@@ -99,7 +100,7 @@ def istft(
     signal = _overlap_add(windowed, hop)
     # 合成窗能量包络：sum_i w[n - i*hop]^2，用于归一化。
     envelope = _overlap_add(np.broadcast_to(win**2, windowed.shape), hop)
-    nonzero = envelope > 1e-10
+    nonzero = envelope > EPS
     signal[nonzero] /= envelope[nonzero]
 
     if center:
