@@ -56,3 +56,36 @@ def get_window(name: str, length: int) -> FloatArray:
             f"unknown window '{name}', expected one of {SUPPORTED_WINDOWS}"
         ) from exc
     return fn(length)
+
+
+def overlap_add_envelope(window: FloatArray, hop_length: int, n_frames: int) -> FloatArray:
+    """计算把 ``window`` 每隔 ``hop_length`` 叠加 ``n_frames`` 次得到的包络。
+
+    该包络正是重叠相加重建时每个样本被累加的窗能量，用于归一化，
+    也用于判断是否满足常数重叠相加（COLA）条件。
+    """
+    length = window.shape[0]
+    total = (n_frames - 1) * hop_length + length
+    envelope = np.zeros(total, dtype=np.float64)
+    for i in range(n_frames):
+        start = i * hop_length
+        envelope[start : start + length] += window
+    return envelope
+
+
+def check_cola(window: FloatArray, hop_length: int, tol: float = 1e-6) -> bool:
+    """判断 ``(window, hop_length)`` 是否（近似）满足 COLA 条件。
+
+    只检查远离边界的中段包络是否接近常数，从而保证平方窗重叠相加
+    可以做到无损重建。
+    """
+    length = window.shape[0]
+    if hop_length <= 0 or hop_length > length:
+        return False
+    n_frames = 2 * (length // hop_length) + 2
+    envelope = overlap_add_envelope(window, hop_length, n_frames)
+    # 只看两端各留一个窗长之后的稳定区间。
+    core = envelope[length : envelope.shape[0] - length]
+    if core.size == 0:
+        return False
+    return bool(np.ptp(core) <= tol * np.max(core))
