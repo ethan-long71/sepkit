@@ -46,3 +46,20 @@ def test_known_value_ten_db():
     c = np.sqrt(np.dot(ref, ref) / 10.0 / np.dot(ortho, ortho))
     est = ref + c * ortho
     assert si_sdr(est, ref) == pytest.approx(10.0, abs=1e-3)
+
+
+def test_negative_estimate_is_still_scale_invariant():
+    rng = np.random.default_rng(9)
+    ref = rng.standard_normal(1000)
+    est = ref + 0.02 * rng.standard_normal(1000)
+    # 反相（乘 -1）等价于负缩放，SI-SDR 不应改变。
+    assert si_sdr(-est, ref) == pytest.approx(si_sdr(est, ref), abs=1e-6)
+
+
+def test_dc_offset_is_ignored():
+    rng = np.random.default_rng(10)
+    ref = rng.standard_normal(1000)
+    est = ref + 0.01 * rng.standard_normal(1000)
+    base = si_sdr(est, ref)
+    # 加恒定直流分量应被零均值步骤消去。
+    assert si_sdr(est + 3.0, ref) == pytest.approx(base, abs=1e-6)
