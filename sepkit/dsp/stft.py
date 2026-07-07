@@ -58,3 +58,60 @@ def stft(
     frames = frame_signal(padded, n_fft, hop)
     frames = frames * win[None, :]
     return np.fft.rfft(frames, axis=1)
+
+
+def istft(
+    spec: ComplexArray,
+    n_fft: int | None = None,
+    hop_length: int | None = None,
+    window: str = "hann",
+    center: bool = True,
+    length: int | None = None,
+) -> FloatArray:
+    """STFT 的逆变换（加权重叠相加）。
+
+    Parameters
+    ----------
+    spec:
+        形状为 ``(n_frames, n_fft // 2 + 1)`` 的复数谱。
+    n_fft:
+        帧长；缺省时从频点数推断为 ``2 * (n_freq - 1)``。
+    hop_length:
+        帧移，需与正向变换一致。
+    window:
+        合成窗名称，需与分析窗一致。
+    center:
+        正向是否使用了反射补零。
+    length:
+        原始信号长度，用于裁掉补零。强烈建议显式传入。
+    """
+    if spec.ndim != 2:
+        raise ShapeError(f"expected a 2-D spectrogram, got shape {spec.shape}")
+    n_freq = spec.shape[1]
+    if n_fft is None:
+        n_fft = 2 * (n_freq - 1)
+    hop = _resolve_hop(n_fft, hop_length)
+    win = get_window(window, n_fft)
+
+    frames = np.fft.irfft(spec, n=n_fft, axis=1)
+    frames = frames * win[None, :]
+
+    signal = _overlap_add(frames, hop)
+    # 合成窗能量包络：sum_i w[n - i*hop]^2，用于归一化。
+    envelope = _overlap_add(np.broadcast_to(win**2, frames.shape), hop)
+    nonzero = envelope > 1e-10
+    signal[nonzero] /= envelope[nonzero]
+
+    if center:
+        signal = signal[n_fft // 2 :]
+    if length is not None:
+        signal = signal[:length]
+    return signal
+
+
+def _overlap_add(frames: FloatArray, hop: int) -> FloatArray:
+    n_frames, frame_length = frames.shape
+    out = np.zeros((n_frames - 1) * hop + frame_length, dtype=np.float64)
+    for i in range(n_frames):
+        out[i * hop : i * hop + frame_length] += frames[i]
+    return out
