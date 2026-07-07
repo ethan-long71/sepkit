@@ -12,6 +12,9 @@ license = { file = "LICENSE" }
 authors = [{ name = "Xu Beihan" }]
 dependencies = ["numpy>=1.21"]
 
+[project.scripts]
+sepkit = "sepkit.cli:main"
+
 [project.optional-dependencies]
 torch = ["torch>=1.13"]
 test = ["pytest>=7.0", "pytest-cov>=4.0"]
