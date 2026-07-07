@@ -47,3 +47,21 @@ def test_registry_matches_functions(sources):
 def test_wrong_rank_raises():
     with pytest.raises(ShapeError):
         masks.ideal_binary_mask(np.zeros((10, 17), dtype=complex))
+
+
+def test_complex_ratio_mask_reconstructs_sources(sources):
+    mixture = sources.sum(axis=0)
+    cmask = masks.complex_ratio_mask(sources, mixture)
+    est = cmask * mixture[None, ...]
+    # cIRM 是精确解：mask * mixture 应还原各源。
+    assert np.allclose(est, sources, atol=1e-6)
+
+
+def test_ibm_selects_dominant_source():
+    # 源 0 在所有时频点都更强，IBM 应全部给它。
+    strong = 5.0 * np.ones((1, 3, 4), dtype=complex)
+    weak = np.ones((1, 3, 4), dtype=complex)
+    src = np.concatenate([strong, weak], axis=0)
+    mask = masks.ideal_binary_mask(src)
+    assert np.all(mask[0] == 1.0)
+    assert np.all(mask[1] == 0.0)
