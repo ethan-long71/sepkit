@@ -94,11 +94,11 @@ def istft(
     win = get_window(window, n_fft)
 
     frames = np.fft.irfft(spec, n=n_fft, axis=1)
-    frames = frames * win[None, :]
+    windowed = frames * win[None, :]
 
-    signal = _overlap_add(frames, hop)
+    signal = _overlap_add(windowed, hop)
     # 合成窗能量包络：sum_i w[n - i*hop]^2，用于归一化。
-    envelope = _overlap_add(np.broadcast_to(win**2, frames.shape), hop)
+    envelope = _overlap_add(np.broadcast_to(win**2, windowed.shape), hop)
     nonzero = envelope > 1e-10
     signal[nonzero] /= envelope[nonzero]
 
