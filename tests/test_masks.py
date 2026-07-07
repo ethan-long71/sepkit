@@ -40,7 +40,7 @@ def test_psm_within_clip_range(sources):
 
 def test_registry_matches_functions(sources):
     assert "ibm" in masks.available_masks()
-    for name, fn in masks.REAL_MASKS.items():
+    for fn in masks.REAL_MASKS.values():
         assert fn(sources).shape == sources.shape[:1] + sources.shape[1:]
 
 
