@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from sepkit.exceptions import ShapeError
 from sepkit.metrics.bss_eval import BSSMetrics, bss_eval_sources
 
 
@@ -40,5 +41,5 @@ def test_artifacts_lower_sar():
 
 
 def test_length_mismatch_raises():
-    with pytest.raises(Exception):
+    with pytest.raises(ShapeError):
         bss_eval_sources(np.zeros(10), np.zeros((2, 8)))
